@@ -4,6 +4,7 @@ export default registerAs('app', () => ({
   port: parseInt(process.env.PORT ?? '3000', 10),
   jwtSecret: process.env.JWT_SECRET ?? 'modelfleet-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  hfToken: process.env.HF_TOKEN ?? '',
   database: {
     host: process.env.DB_HOST ?? 'localhost',
     port: parseInt(process.env.DB_PORT ?? '5432', 10),

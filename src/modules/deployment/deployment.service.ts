@@ -48,7 +48,17 @@ export class DeploymentService {
     deployment.status = DeploymentStatus.STOPPED;
     await this.deploymentRepository.save(deployment);
 
-    await this.modelRepository.update(deployment.modelId, { status: ModelStatus.STOPPED });
+    const remaining = await this.deploymentRepository.count({
+      where: { modelId: deployment.modelId, status: DeploymentStatus.RUNNING },
+    });
+
+    if (remaining === 0) {
+      await this.modelRepository.update(deployment.modelId, {
+        status: ModelStatus.STOPPED,
+        endpoint: null,
+        gpuNode: null,
+      });
+    }
     return deployment;
   }
 
@@ -56,7 +66,7 @@ export class DeploymentService {
     return this.findAll();
   }
 
-  async updateStatus(id: string, status: DeploymentStatus, containerId?: string, port?: number) {
+  async updateStatus(id: string, status: DeploymentStatus, containerId?: string, port?: number, gpuNode?: string) {
     const deployment = await this.deploymentRepository.findOne({ where: { id } });
     if (!deployment) throw new NotFoundException('Deployment not found');
 
@@ -68,9 +78,18 @@ export class DeploymentService {
     await this.deploymentRepository.save(deployment);
 
     if (status === DeploymentStatus.RUNNING) {
-      await this.modelRepository.update(deployment.modelId, { status: ModelStatus.RUNNING });
+      const endpoint = port ? `http://localhost:${port}` : null;
+      await this.modelRepository.update(deployment.modelId, {
+        status: ModelStatus.RUNNING,
+        endpoint,
+        gpuNode: gpuNode ?? null,
+      });
     } else if (status === DeploymentStatus.FAILED) {
-      await this.modelRepository.update(deployment.modelId, { status: ModelStatus.FAILED });
+      await this.modelRepository.update(deployment.modelId, {
+        status: ModelStatus.FAILED,
+        endpoint: null,
+        gpuNode: null,
+      });
     }
 
     return deployment;

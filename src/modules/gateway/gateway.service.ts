@@ -24,10 +24,28 @@ export class GatewayService {
     private readonly modelsService: ModelsService,
   ) {}
 
+  private async resolveEndpoint(modelName: string): Promise<string | null> {
+    let endpoint = this.loadBalancer.getEndpoint(modelName);
+    if (endpoint) return endpoint;
+
+    const models = await this.modelsService.findAll();
+    const model = models.find((m) => m.name === modelName && m.status === 'running' && m.endpoint);
+    if (model?.endpoint) {
+      this.loadBalancer.registerInstance(modelName, {
+        id: model.id,
+        endpoint: model.endpoint,
+        weight: 1,
+        activeConnections: 0,
+      });
+      return model.endpoint;
+    }
+    return null;
+  }
+
   async routeRequest(userId: string, request: ChatRequest) {
     const modelName = await this.selectModel(request);
 
-    const endpoint = this.loadBalancer.getEndpoint(modelName);
+    const endpoint = await this.resolveEndpoint(modelName);
     if (!endpoint) {
       throw new HttpException('No available model instances', HttpStatus.SERVICE_UNAVAILABLE);
     }
@@ -60,7 +78,13 @@ export class GatewayService {
           provider: 'self-hosted',
         };
       } catch (err) {
-        lastError = err instanceof Error ? err : new Error(String(err));
+        const axiosErr = err as any;
+        const detail = axiosErr.response
+          ? `status=${axiosErr.response.status} body=${JSON.stringify(axiosErr.response.data)}`
+          : axiosErr.code
+            ? `code=${axiosErr.code}`
+            : axiosErr.message || 'connection failed';
+        lastError = new Error(detail);
         if (attempt < maxRetries - 1) {
           await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
         }
@@ -75,7 +99,7 @@ export class GatewayService {
 
   async queueRequest(userId: string, request: ChatRequest) {
     const modelName = await this.selectModel(request);
-    const endpoint = this.loadBalancer.getEndpoint(modelName);
+    const endpoint = await this.resolveEndpoint(modelName);
 
     return this.queueService.enqueueRequest({
       userId,

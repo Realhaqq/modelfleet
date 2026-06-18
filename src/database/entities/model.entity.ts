@@ -41,14 +41,14 @@ export class Model {
   })
   status: ModelStatus;
 
-  @Column({ nullable: true })
-  endpoint: string;
+  @Column({ type: 'varchar', nullable: true })
+  endpoint: string | null;
 
-  @Column({ name: 'gpu_node', nullable: true })
-  gpuNode: string;
+  @Column({ type: 'varchar', name: 'gpu_node', nullable: true })
+  gpuNode: string | null;
 
-  @Column({ name: 'hugging_face_id', nullable: true })
-  huggingFaceId: string;
+  @Column({ type: 'varchar', name: 'hugging_face_id', nullable: true })
+  huggingFaceId: string | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

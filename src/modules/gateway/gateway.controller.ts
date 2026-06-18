@@ -5,7 +5,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ChatCompletionDto } from './dto/chat-completion.dto';
 
 @ApiTags('AI Gateway')
-@Controller('v1/chat')
+@Controller('chat')
 export class GatewayController {
   constructor(private readonly gatewayService: GatewayService) {}
 
